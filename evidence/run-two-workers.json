@@ -1,0 +1,20 @@
+{
+  "riders": 10,
+  "capacity": 2,
+  "arrival_window_s": 0.0,
+  "trip_seconds": 2.0,
+  "elapsed_s": 6.92,
+  "pings": 16,
+  "created": 30,
+  "assigned": 30,
+  "delivered": 30,
+  "client_peak": 2,
+  "commit_audit": {
+    "duplicate_assignments": 0,
+    "capacity_violations": 0,
+    "peak_active_per_rider": 2,
+    "ready_to_offer_p95_s": 2.236,
+    "ready_to_offer_max_s": 2.245,
+    "ready_to_accept_p95_s": 2.875
+  }
+}

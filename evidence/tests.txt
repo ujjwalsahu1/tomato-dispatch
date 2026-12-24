@@ -1,0 +1,16 @@
+test_auth_and_validation (tests.test_backend.BackendTests.test_auth_and_validation) ... ok
+test_cancellation_closes_pending_offer (tests.test_backend.BackendTests.test_cancellation_closes_pending_offer) ... ok
+test_capacity_race_and_release (tests.test_backend.BackendTests.test_capacity_race_and_release) ... ok
+test_grounded_tools_tracking_and_admin (tests.test_backend.BackendTests.test_grounded_tools_tracking_and_admin) ... ok
+test_late_accept_before_cleanup_then_next_rider (tests.test_backend.BackendTests.test_late_accept_before_cleanup_then_next_rider) ... ok
+test_offline_no_rider_retry_and_restart (tests.test_backend.BackendTests.test_offline_no_rider_retry_and_restart) ... ok
+test_parallel_idempotency_and_key_scope (tests.test_backend.BackendTests.test_parallel_idempotency_and_key_scope) ... ok
+test_payment_and_state_guards (tests.test_backend.BackendTests.test_payment_and_state_guards) ... ok
+test_routes_and_eval_flag (tests.test_backend.BackendTests.test_routes_and_eval_flag) ... ok
+test_support_rate_limit (tests.test_backend.BackendTests.test_support_rate_limit) ... ok
+test_worker_and_accept_races (tests.test_backend.BackendTests.test_worker_and_accept_races) ... ok
+
+----------------------------------------------------------------------
+Ran 11 tests in 1.009s
+
+OK
