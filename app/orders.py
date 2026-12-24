@@ -57,6 +57,14 @@ def create(body: NewOrder, actor: User, response: Response,
                           (customer,)).fetchone()
         if not restaurant or not home:
             fail(404, "not_found", "Restaurant or customer not found")
+        group = db.execute("SELECT * FROM demo_sessions WHERE customer=? OR restaurant=?",
+                           (customer, body.restaurant_id)).fetchone()
+        if group:
+            if group["customer"] != customer or group["restaurant"] != body.restaurant_id:
+                fail(403, "forbidden", "Use your own demo kitchen")
+            if db.execute("""SELECT 1 FROM orders WHERE customer_id=?
+                          AND status NOT IN ('CANCELLED','DELIVERED')""", (customer,)).fetchone():
+                fail(409, "active_order", "Finish or cancel your current demo order first")
         point = request.get("dropoff", home)
         total = body.total or sum(cfg.MENU[i.sku]*i.quantity for i in body.items)
         now, oid = time.time(), uid()

@@ -10,8 +10,9 @@ from .geo import nearest
 def step():
     with transaction(True) as db:
         now = time.time()
-        job = db.execute("""SELECT j.*,o.status,o.rider_id,a.lat,a.lng FROM jobs j
+        job = db.execute("""SELECT j.*,o.status,o.rider_id,a.lat,a.lng,d.rider AS demo_rider FROM jobs j
             JOIN orders o ON o.id=j.order_id JOIN actors a ON a.id=o.restaurant_id
+            LEFT JOIN demo_sessions d ON d.customer=o.customer_id
             WHERE j.due_at<=? ORDER BY j.due_at LIMIT 1""", (now,)).fetchone()
         if not job:
             return False
@@ -29,7 +30,7 @@ def step():
             record(db, oid, "EXPIRED", now, pending["rider_id"])
         tried = {r[0] for r in db.execute(
             "SELECT rider_id FROM offers WHERE order_id=? AND round=?", (oid, round_no))}
-        candidate = nearest(db, job["lat"], job["lng"], now, tried)
+        candidate = nearest(db, job["lat"], job["lng"], now, tried, job["demo_rider"])
         if candidate:
             _, rider, slot = candidate
             start = time.time()

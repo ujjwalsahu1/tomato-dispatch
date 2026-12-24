@@ -1,13 +1,15 @@
 import logging
+from pathlib import Path
+from fastapi.staticfiles import StaticFiles
 import sqlite3
 import threading
 from contextlib import asynccontextmanager
 from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
-from fastapi.responses import JSONResponse, RedirectResponse
+from fastapi.responses import JSONResponse, FileResponse
 from starlette.exceptions import HTTPException
 from pydantic import BaseModel
-from . import actors, config, dispatch, orders, payments, support, tracking, worker
+from . import actors, config, demo, dispatch, orders, payments, support, tracking, worker
 from .db import init, transaction
 
 
@@ -20,10 +22,15 @@ async def lifespan(app):
     app.state.worker = thread
     if config.RUN_WORKER:
         thread.start()
+    walkthroughs = threading.Thread(target=demo.run, args=(stop,), name="demo", daemon=True)
+    if config.EVAL:
+        walkthroughs.start()
     try:
         yield
     finally:
         stop.set()
+        if walkthroughs.is_alive():
+            walkthroughs.join(timeout=5)
         if thread.is_alive():
             thread.join(timeout=6)
 
@@ -73,9 +80,13 @@ async def unexpected(request: Request, exc):
     return error(500, "internal_error", "Unexpected server error")
 
 
+WEB = Path(__file__).with_name("web")
+app.mount("/ui", StaticFiles(directory=WEB), name="web")
+
+
 @app.get("/", include_in_schema=False)
 def index():
-    return RedirectResponse("/docs")
+    return FileResponse(WEB / "index.html", headers={"Cache-Control": "no-cache"})
 
 
 @app.get("/health")
@@ -88,5 +99,5 @@ def health(request: Request):
     return {"ok": True, "worker": state}
 
 
-for module in (actors, orders, payments, dispatch, tracking, support):
+for module in (actors, orders, payments, dispatch, tracking, support, demo):
     app.include_router(module.router)

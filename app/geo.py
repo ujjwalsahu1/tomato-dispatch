@@ -18,7 +18,7 @@ def km(lat, lng, other_lat, other_lng):
     return 2 * EARTH_KM * asin(sqrt(min(1.0, max(0.0, x + y))))
 
 
-def nearest(db, lat, lng, now, excluded):
+def nearest(db, lat, lng, now, excluded, demo_rider=None):
     angle = cfg.RADIUS / EARTH_KM
     dy = degrees(angle)
     dx = 180 if abs(lat) + dy >= 90 else degrees(asin(min(1, sin(angle)/cos(radians(lat)))))
@@ -35,7 +35,10 @@ def nearest(db, lat, lng, now, excluded):
         CROSS JOIN actors a ON a.pk=p.pk
         WHERE g.min_lat<=? AND g.max_lat>=? AND g.min_lng<=? AND g.max_lng>=?
         AND p.seen_at>? AND a.role='rider'
-    """, (lat + dy, lat - dy, lng + dx, lng - dx, now - cfg.FRESH_SECONDS))
+        AND ((? IS NOT NULL AND a.id=?) OR
+             (? IS NULL AND NOT EXISTS(SELECT 1 FROM demo_sessions ds WHERE ds.rider=a.id)))
+    """, (lat + dy, lat - dy, lng + dx, lng - dx, now - cfg.FRESH_SECONDS,
+          demo_rider, demo_rider, demo_rider))
     best = None
     for row in rows:
         if row["id"] in excluded or row["slot"] is None:

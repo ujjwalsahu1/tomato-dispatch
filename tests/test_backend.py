@@ -264,3 +264,60 @@ class BackendTests(unittest.IsolatedAsyncioTestCase):
         with patch.object(cfg,"SUPPORT_LIMIT",1), patch("app.support.time.time",return_value=time.time()):
             await post(self.c,"support/ask",self.user,body)
             self.error(await self.c.post("/api/support/ask",headers=auth(self.user),json=body),429)
+
+    async def test_storefront_and_flag(self):
+        self.assertIn("Flavours of Jodhpur", (await self.c.get("/")).text)
+        for asset in ["app.js", "icons.js", "style.css", "art/jodhpur.webp", "type/title.woff"]:
+            self.assertEqual((await self.c.get("/ui/"+asset)).status_code, 200)
+        self.assertEqual((await self.c.get("/api/demo/menu")).json()["prices"]["THALI"], 15000)
+        self.error(await self.c.get("/api/demo/simulation", headers=auth(self.user)), 403)
+        with patch.object(cfg, "EVAL", False):
+            self.error(await self.c.post("/api/demo/session"), 404)
+            self.error(await self.c.get("/api/demo/menu"), 404)
+
+    async def test_demo_isolation_and_manual_controls(self):
+        from app.demo import KITCHEN, tick
+        first, other = [await post(self.c, "demo/session") for _ in range(2)]
+        customer, restaurant, rider = (first[k] for k in ("customer", "restaurant", "rider"))
+        # Even a regular evaluation rider at the kitchen must never be given this job.
+        await move(self.c, self.near, dict(lat=KITCHEN[0],lng=KITCHEN[1]))
+        oid = (await place(self.c, customer, restaurant))["id"]
+        self.error(await self.c.post("/api/orders", headers={**auth(other["customer"]),
+                    "Idempotency-Key":"cross"}, json=dict(restaurant_id=restaurant["id"],total=10)), 403)
+        url = f"demo/orders/{oid}/pay"
+        self.error(await self.c.post("/api/"+url, headers=auth(other["customer"]), json={}), 403)
+        await post(self.c,url,customer, {"automatic":False})
+        self.update("UPDATE orders SET stage_at=0 WHERE id=?", (oid,))
+        tick()
+        await stage(self.c, restaurant, oid, "ACCEPTED")
+        await stage(self.c, restaurant, oid, "READY")
+        worker.step()
+        self.assertFalse(await inbox(self.c, other["rider"]))
+        self.assertFalse(await inbox(self.c, self.near))
+        offer = (await inbox(self.c, rider))[0]
+        await accept(self.c, rider, offer)
+        await stage(self.c, rider, oid, "PICKED_UP")
+        await stage(self.c, rider, oid, "DELIVERED")
+        outsider = await self.c.get("/api/demo/overview", headers=auth(other["customer"]))
+        self.assertFalse(outsider.json()["orders"])
+
+    async def test_demo_automatic_delivery(self):
+        from app.demo import tick
+        group = await post(self.c, "demo/session")
+        customer = group["customer"]
+        oid = (await place(self.c, customer, group["restaurant"]))["id"]
+        await post(self.c, f"demo/orders/{oid}/pay", customer, {"automatic":True})
+        for expected in ["ACCEPTED","READY","READY","PICKED_UP","DELIVERED"]:
+            self.update("UPDATE orders SET stage_at=stage_at-35,assigned_at=assigned_at-6 WHERE id=?", (oid,))
+            worker.step()
+            tick()
+            view = (await self.c.get("/api/demo/overview",headers=auth(customer))).json()
+            order = view["orders"][0]
+            self.assertTrue(order["paid"])
+            self.assertEqual(order["status"], expected)
+            if expected=="PICKED_UP":
+                self.assertEqual(order["rider_id"], group["rider"]["id"])
+                self.assertIsNotNone(order["location"])
+                self.assertIsNotNone(order["eta_seconds"])
+        self.assertIsNone(order["location"])
+

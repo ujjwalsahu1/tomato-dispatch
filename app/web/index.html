@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="en-IN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#073bb7">
+  <title>Tomato · Flavours of Jodhpur</title>
+  <meta name="description" content="Explore a Jodhpur menu and follow a simulated order from the kitchen to your door with Tomato.">
+  <link rel="icon" href="/ui/art/mark.svg">
+  <link rel="preload" href="/ui/art/jodhpur.webp" as="image">
+  <link rel="preload" href="/ui/type/title.woff" as="font" crossorigin>
+  <link rel="preload" href="/ui/type/sans.woff" as="font" crossorigin>
+  <link rel="stylesheet" href="/ui/style.css">
+  <script src="/ui/app.js" type="module"></script>
+</head>
+<body>
+  <header id="header"></header>
+  <main id="main"><div class="shell">Opening Tomato…</div></main>
+  <footer><div class="wrap footer"><span>Tomato &nbsp;·&nbsp; Jodhpur</span><small>Interactive demo · No real payments or deliveries</small><a href="/docs" target="_blank" rel="noopener">API docs ↗</a></div></footer>
+  <button id="chat-launch" data-do="chat" aria-label="Ask Tomato support"></button>
+  <dialog id="drawer" aria-labelledby="drawer-title"></dialog>
+  <div id="toast" aria-live="polite" role="status"></div>
+</body>
+</html>

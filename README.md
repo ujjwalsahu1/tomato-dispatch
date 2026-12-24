@@ -4,6 +4,21 @@ A single-host delivery backend for one city. Customers create and track orders, 
 
 Read [BUILD.md](BUILD.md) for the 12 implementation steps. See [RESULTS.md](RESULTS.md) for measured local runs.
 
+## Try the Jodhpur storefront
+
+[Open Tomato](https://tomato-api-evaluation.up.railway.app/) · [API docs](https://tomato-api-evaluation.up.railway.app/docs) · [Service health](https://tomato-api-evaluation.up.railway.app/health)
+
+1. Search the menu, save a dish with the heart or pick a delivery area from the Jodhpur button.
+2. Select **Add**, open **Cart** and choose **Place demo order**. The included mock payment does not charge a card.
+3. With **Automatic demo delivery** enabled, watch **My orders** for about 45 seconds. The server simulates restaurant actions, offer acceptance and location pings. The illustrated route uses the rider’s current progress and the API’s ETA at normal travel speed. Select **Support** to ask about the current or most recent order.
+4. For manual testing, turn off automatic delivery in the cart. In **Restaurant**, select **Accept order** and **Mark food ready**. Switch to **Rider**, accept the timed offer, pick up, move the rider and mark the order delivered. You can resume the automatic demo at any point during an active paid order.
+5. Open the top-right role selector and choose **Admin** for your session’s latest 50 orders, delay reports and the dispatch simulator. **Run simulation** starts a fixed 200-order, 100-rider test with the same API code and worker in a separate process using a temporary database. All visitors share its aggregate progress and results. The service allows one run at a time and one start every two minutes.
+
+The storefront uses vanilla JavaScript and CSS served by FastAPI. Photos are generated illustrations. Font licenses are included in `app/web/type/`. Local development uses the same interface at [localhost](http://127.0.0.1:8000/). No frontend build step is required.
+
+The web demo requires `ENABLE_EVAL=1`. Its public bootstrap routes are `GET /api/demo/menu` and `POST /api/demo/session`. The browser stores temporary customer, restaurant and rider JWTs locally for one day. Each demo has a dedicated rider and kitchen, and supports one active order. The dashboard does not issue admin credentials. Other demo routes require the demo customer’s bearer token. Orders, status changes, dispatch, tracking and support use the regular API. The server signs only the session’s own mock payment. Keep this setup restricted to synthetic evaluation data.
+
+
 ## Run locally
 
 Use Python 3.12 with a patched SQLite build and R-tree support. Run commands from this folder. On Windows, substitute `py -3.12` for `python3.12` and activate with `.venv\Scripts\Activate.ps1`.
@@ -37,11 +52,12 @@ The first command performs a full HTTP delivery and reads live SSE updates. The 
 | app/dispatch.py | Rider inbox and transactional acceptance |
 | app/tracking.py | Server-sent events and route-based distance estimate |
 | app/support.py | Local intent model, read-only order tools, delay codes and per-actor rate limiting |
+| app/web/, app/demo.py, app/benchmark.py | Storefront, session-scoped controls and isolated simulation |
 | scripts/ | Setup, admin provisioning, webhook signer, demo and workload generator |
 
 ## API contract
 
-Except for health, docs, the isolated seed hook and the signed webhook, use `Authorization: Bearer <token>`. In Swagger click **Authorize** and paste only the JWT. Ids are opaque strings. Monetary amounts are integer paise. Times stored in the database are Unix seconds. The service validates all JSON fields and rejects unknown fields.
+Except for public web assets, demo bootstrap, health, docs, the isolated seed hook and the signed webhook, use `Authorization: Bearer <token>`. In Swagger click **Authorize** and paste only the JWT. Ids are opaque strings. Monetary amounts are integer paise. Times stored in the database are Unix seconds. The service validates all JSON fields and rejects unknown fields.
 
 | Method and route | Caller and behavior |
 |---|---|
@@ -88,7 +104,7 @@ POST /api/orders with the customer bearer token and `Idempotency-Key: lunch-001`
 {"restaurant_id":"k1","items":[{"sku":"THALI","quantity":2}],"dropoff":{"lat":23.265,"lng":77.42}}
 ```
 
-Menu prices are THALI 15000, POHA 5000 and CHAI 2000. The server calculates the total. During isolated evaluation only, the short payload `{"restaurant_id":"k1","total":30000}` is also valid. Use exactly one of items and total. The drop-off defaults to the customer's seeded home. Responses include id, status, total, paid, restaurant_id, customer_id, rider_id and dropoff. The canonical request fingerprint is scoped to the customer and idempotency key. A retry returns the current record.
+Menu prices are THALI 15000, BAATI 19000, KACHORI 6500, GATTE 16000, MIRCHI 5500, POHA 5000, GHEWAR 12000 and CHAI 2000. The server calculates the total. During isolated evaluation only, the short payload `{"restaurant_id":"k1","total":30000}` is also valid. Use exactly one of items and total. The drop-off defaults to the customer's seeded home. Responses include id, status, total, paid, restaurant_id, customer_id, rider_id and dropoff. The canonical request fingerprint is scoped to the customer and idempotency key. A retry returns the current record.
 
 ### 3. Sign payment and advance the order
 
@@ -166,7 +182,7 @@ The timeout demo waits a real 30 seconds. The simulator creates paid orders usin
 
 ### Railway evaluation service
 
-Build the root Dockerfile from the main branch with a single replica. Attach a dedicated volume at /data, set DB_PATH=/data/tomato.db, PORT=8000 and RUN_WORKER=1. Route HTTPS traffic to the same port and set the health check to /health. The container starts by preparing the mounted data directory and drops privileges before launching the API. The root URL redirects to /docs.
+Build the root Dockerfile from the main branch with a single replica. Attach a dedicated volume at /data, set DB_PATH=/data/tomato.db, PORT=8000 and RUN_WORKER=1. Route HTTPS traffic to the same port and set the health check to /health. The container starts by preparing the mounted data directory and drops privileges before launching the API. The root URL serves the storefront. Swagger UI remains at /docs.
 
 Set JWT_SECRET privately to a freshly generated random value of at least 32 bytes. For isolated evaluation only, set ENABLE_EVAL=1 and WEBHOOK_SECRET=whsec_aiopen_r2_test. This service is for synthetic orders only. The evaluator key is public and the seed route creates mock identities. Never use personal data or real payments. To verify the public service, set BASE_URL to its HTTPS origin and run python -m scripts.demo.
 

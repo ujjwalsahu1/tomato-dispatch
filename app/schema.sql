@@ -58,3 +58,17 @@ CREATE UNIQUE INDEX IF NOT EXISTS one_assignment_ever ON events(order_id)
 CREATE TABLE IF NOT EXISTS limits(
     subject TEXT PRIMARY KEY, window INTEGER NOT NULL, hits INTEGER NOT NULL
 );
+
+-- Each web walkthrough has one restaurant, one rider and one customer.
+-- API evaluation actors never enter these groups.
+CREATE TABLE IF NOT EXISTS demo_sessions(
+    customer TEXT PRIMARY KEY REFERENCES actors(id),
+    restaurant TEXT UNIQUE NOT NULL REFERENCES actors(id),
+    rider TEXT UNIQUE NOT NULL REFERENCES actors(id),
+    expires_at REAL NOT NULL
+);
+CREATE TABLE IF NOT EXISTS demo_trips(
+    order_id TEXT PRIMARY KEY REFERENCES orders(id),
+    automatic INTEGER NOT NULL DEFAULT 0
+);
+CREATE INDEX IF NOT EXISTS customer_orders ON orders(customer_id, created_at DESC);

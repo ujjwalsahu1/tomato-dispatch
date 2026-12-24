@@ -40,7 +40,7 @@ class Actors(BaseModel):
 
 
 class Item(Input):
-    sku: Literal["THALI","POHA","CHAI"]
+    sku: Literal["THALI","POHA","CHAI","BAATI","KACHORI","GATTE","MIRCHI","GHEWAR"]
     quantity: int = Field(ge=1, le=100)
 
 

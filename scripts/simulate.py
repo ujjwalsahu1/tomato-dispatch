@@ -51,8 +51,8 @@ def audit(ids, capacity):
             "ready_to_accept_p95_s": pct([accepted[i]-ready[i] for i in ids],.95)}
 
 
-async def run(args):
-    async with httpx.AsyncClient(base_url=BASE, timeout=20, trust_env=False,
+async def run(args, transport=None, progress=None):
+    async with httpx.AsyncClient(base_url=BASE, transport=transport, timeout=20, trust_env=False,
                                 limits=httpx.Limits(max_connections=50, max_keepalive_connections=40)) as c:
         people = await seed(c, args.riders, min(50,args.orders), 5, args.capacity)
         ids, assigned, delivered = set(), set(), set()
@@ -67,6 +67,8 @@ async def run(args):
             customer = people["customers"][i%len(people["customers"])]
             order = await place(c, customer, kitchen)
             ids.add(order["id"])
+            if progress:
+                progress(len(ids), len(delivered))
             await prepare(c, order, kitchen)
 
         async def deliver(actor, oid):
@@ -75,6 +77,8 @@ async def run(args):
             await stage(c, actor, oid, "DELIVERED")
             loads[actor["id"]] -= 1
             delivered.add(oid)
+            if progress:
+                progress(len(ids), len(delivered))
 
         async def ride(i, rider, group):
             nonlocal ping_count, peak
@@ -118,7 +122,7 @@ async def run(args):
                  "delivered": len(delivered), "client_peak": peak}
         if args.audit_db:
             stats["commit_audit"] = audit(ids, args.capacity)
-        print(json.dumps(stats, indent=2))
+        return stats
 
 
 if __name__ == "__main__":
@@ -132,4 +136,4 @@ if __name__ == "__main__":
     args = parser.parse_args()
     if min(args.orders,args.riders,args.capacity) < 1 or min(args.seconds,args.trip_seconds) < 0:
         parser.error("Counts must be positive and times nonnegative.")
-    asyncio.run(run(args))
+    print(json.dumps(asyncio.run(run(args)), indent=2))
