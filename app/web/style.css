@@ -197,6 +197,7 @@ progress{accent-color:var(--blue);width:100%}
  .dish h3{gap:6px}
 }
 @media(max-width:960px){
+ nav{position:static;transform:none}
  .food-grid{grid-template-columns:repeat(3,minmax(0,1fr))}
  .role span,.bag>span{display:none}
  .headline p{font-size:13px}
@@ -210,7 +211,7 @@ progress{accent-color:var(--blue);width:100%}
 }
 @media(max-width:780px){
  .head{height:auto;min-height:98px;flex-wrap:wrap;padding-top:10px;gap:3px}
- nav{position:static;transform:none;justify-content:center;order:3;flex:0 0 100%;height:42px;gap:38px}
+ nav{justify-content:center;order:3;flex:0 0 100%;height:42px;gap:38px}
  .role span,.bag>span{display:block}
  .place{gap:5px}.logo{gap:4px}
  .hero{height:36vw;min-height:236px}
@@ -289,22 +290,31 @@ progress{accent-color:var(--blue);width:100%}
  .choice{padding:15px;gap:10px}
  .choice span{font-size:15px}
 }
+@media(max-width:505px){
+ .brand-zone{min-width:0;flex:1;gap:12px}
+ .divider{display:none}
+ .logo,.tools{flex:none}
+ .place{min-width:0;gap:3px}
+ .place svg:last-child{display:none}
+ .place span{white-space:nowrap;text-overflow:ellipsis;overflow:hidden}
+ .bag{position:relative;width:39px;padding:0;justify-content:center}
+ .bag b{position:absolute;right:-5px;top:-5px;line-height:17px;min-width:19px;border:1px solid white;background:var(--navy);color:white;font-size:10px}
+ .head{column-gap:6px}
+}
 @media(max-width:445px){
  .head{min-height:94px}
  .logo{font-size:27px}
  .logo img{width:29px}
- .brand-zone{gap:7px}.divider{margin:0 2px;height:19px}
- .place svg:last-child{display:none}
- .place{gap:3px;max-width:95px}
- .place span{white-space:nowrap;text-overflow:ellipsis;overflow:hidden}
+ .brand-zone{gap:9px}
  .role,.bag{padding:0 9px;height:36px;gap:5px}
  .role svg:first-child{width:19px}
  nav{height:40px}
 }
 @media(max-width:369px){
- .place svg:first-child{width:15px}
- .place{max-width:71px}.logo{font-size:24px}
+ .place svg:first-child{display:none}.logo img{width:24px}.brand-zone{gap:7px}
+ .logo{font-size:24px}
  .bag,.role{padding:0 6px}
+ .bag{width:35px}
  .section-title h2 svg{display:none}
  .dish-copy{padding:9px}
  .dish .stepper,.dish .add{width:72px}
